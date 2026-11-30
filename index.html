@@ -35,9 +35,13 @@ async function mix(){if(busy()||C.s<1)return;C.s--;L=1;let final=A;for(let n=0;n
 async function tables(){if(busy()||C.t<1)return;C.t--;L=1;S=null;const ids=fy([...Array(36).keys()]),fresh=[];for(let k=0;k<25;k++){A[ids[k]]='t';fresh.push(ids[k])}draw(0,fresh);await wait(560);if(!G)resolve()}
 function acid(){if(busy()||C.a<1||box.className.includes('acid'))return;C.a--;box.className='board acid';cap.hidden=0;clearTimeout(Z);Z=setTimeout(()=>{box.className='board';cap.hidden=1;draw()},5000);draw()}
 function start(){G='';S=null;M=30;P={m:0,c:0,a:0};C={s:2,t:2,a:2};over.hidden=1;go.hidden=1;box.className='board';well.className='well';cap.hidden=1;clearTimeout(Z);deal();L=0;draw()}
-function at(x,y){const r=well.getBoundingClientRect(),w=(r.width-68)/6,lx=x-r.left-10,ly=y-r.top-10,col=lx/(w+8)|0,row=ly/(w+8)|0;if(lx<0||ly<0||col>5||row>5||lx-col*(w+8)>w||ly-row*(w+8)>w)return -1;return col+row*6}
+function at(x,y){const r=well.getBoundingClientRect(),cs=getComputedStyle(well),pad=parseFloat(cs.paddingLeft)||10,gap=parseFloat(cs.gap)||8,step=(r.width-pad*2-gap*5)/6,lx=x-r.left-pad,ly=y-r.top-pad,col=lx/(step+gap)|0,row=ly/(step+gap)|0;if(lx<0||ly<0||col>5||row>5||lx-col*(step+gap)>step||ly-row*(step+gap)>step)return -1;return col+row*6}
+function swipe(i,dx,dy){if(Math.abs(dx)<16&&Math.abs(dy)<16)return -1;if(Math.abs(dx)>=Math.abs(dy)){const c=i%6;return dx>0?c<5?i+1:-1:c>0?i-1:-1}const r=i/6|0;return dy>0?r<5?i+6:-1:r>0?i-6:-1}
+function endDrag(e){if(!D||(e&&e.pointerId!=null&&e.pointerId!=D.id))return;const o=D;D=null;const dx=(e?e.clientX:o.x)-o.x,dy=(e?e.clientY:o.y)-o.y;if(o.m||Math.abs(dx)+Math.abs(dy)>16){const j=swipe(o.i,dx,dy);if(j>=0){S=o.i;tap(j);return}const i=e?at(e.clientX,e.clientY):-1;if(i>=0&&near(o.i,i)){S=o.i;tap(i);return}return}tap(o.i)}
 well.onpointerdown=e=>{if(e.button)return;e.preventDefault();const i=at(e.clientX,e.clientY);if(i<0||busy())return;D={i,x:e.clientX,y:e.clientY,m:0,id:e.pointerId};try{well.setPointerCapture(e.pointerId)}catch(err){}};
-well.onpointermove=e=>{if(D&&e.pointerId==D.id&&Math.abs(e.clientX-D.x)+Math.abs(e.clientY-D.y)>8)D.m=1};
-well.onpointerup=e=>{if(!D||e.pointerId!=D.id)return;const o=D;D=null;const i=at(e.clientX,e.clientY);if(o.m&&i>=0&&near(o.i,i)){S=o.i;tap(i);return}if(!o.m)tap(o.i)};
-well.onpointercancel=()=>{D=null};$('bs').onclick=mix;$('bt').onclick=tables;$('ba').onclick=acid;$('again').onclick=start;start();const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();go.onclick=e=>{e.preventDefault();tg.openLink(go.href)}}
+well.onpointermove=e=>{if(!D||e.pointerId!=D.id)return;e.preventDefault();const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.abs(dx)+Math.abs(dy)>8)D.m=1};
+well.onpointerup=endDrag;
+well.onpointercancel=e=>{if(D&&D.m)endDrag(e);else D=null};
+well.addEventListener('touchmove',e=>{if(D)e.preventDefault()},{passive:false});
+$('bs').onclick=mix;$('bt').onclick=tables;$('ba').onclick=acid;$('again').onclick=start;start();const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();go.onclick=e=>{e.preventDefault();tg.openLink(go.href)}}
 </script></body></html>
